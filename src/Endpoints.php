@@ -907,9 +907,15 @@ final class Endpoints
         // $this->wire is the PasskeyAuth module instance (buildEndpoints passes
         // $this), but the constructor type is the wider Wire — keep a typed
         // fallback so a bare-Wire caller still gets the historical destination.
+        //
+        // The client reports the page it was on (PW renders the login form in
+        // place at the URL the guest asked for); ReturnUrl keeps it only if it
+        // is a same-site path inside the admin, else '' — the admin root.
+        $adminUrl  = (string) $this->wire->wire('config')->urls->admin;
+        $returnUrl = ReturnUrl::within($body['returnUrl'] ?? null, $adminUrl);
         $redirect = $this->wire instanceof \ProcessWire\PasskeyAuth
-            ? $this->wire->loginRedirectUrl($user)
-            : (string) $this->wire->wire('config')->urls->admin;
+            ? $this->wire->loginRedirectUrl($user, $returnUrl)
+            : ($returnUrl !== '' ? $returnUrl : $adminUrl);
 
         return $this->respond([
             'ok' => true,

@@ -151,10 +151,24 @@
     }
 
     async function finishLogin(cred) {
+        // The login form is rendered in place at the admin URL the user asked
+        // for, so this page's own address is where they were headed. The server
+        // decides whether to honour it; the fragment never reaches the server,
+        // so it is put back here when the server sends the user to that page.
+        const returnUrl = window.location.pathname + window.location.search;
         const result = await postJSON('login/finish', {
             credential: serializeAssertion(cred),
+            returnUrl,
         });
-        if (result.ok && result.redirect) window.location.href = result.redirect;
+        if (!result.ok || !result.redirect) return;
+        const hash = result.redirect === returnUrl ? window.location.hash : '';
+        const target = result.redirect + hash;
+        // Assigning this page's own address with a fragment only scrolls: it
+        // loads nothing and the login form would stay on screen. Reload then.
+        // (Without a fragment, assigning is a real GET, which is wanted over a
+        // reload when the form was just posted with a wrong password.)
+        if (hash && result.redirect === returnUrl) window.location.reload();
+        else window.location.href = target;
     }
 
     // ---- Banner mode ----

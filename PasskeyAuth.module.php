@@ -38,7 +38,7 @@ class PasskeyAuth extends WireData implements Module, ConfigurableModule
             'title'    => 'Passkey Auth',
             'summary'  => 'WebAuthn passkey login for ProcessWire admin',
             'author'   => 'Adrian Jones',
-            'version'  => '0.4.2',
+            'version'  => '0.4.3',
             'icon'     => 'key',
             // autoload=true is required: the login URL hooks must be registered
             // before page resolution so guest POSTs to /passkey-auth/login/*
@@ -112,13 +112,17 @@ class PasskeyAuth extends WireData implements Module, ConfigurableModule
 
     /**
      * Where a successful passkey login sends the user. Hookable so a site can
-     * route non-admin audiences elsewhere; the default preserves the admin
-     * destination this module was built around. Called after forceLogin, so
-     * hooks may inspect the fully logged-in user and session.
+     * route non-admin audiences elsewhere. Called after forceLogin, so hooks
+     * may inspect the fully logged-in user and session.
+     *
+     * $returnUrl is the admin page the user was asking for when the login form
+     * appeared (path + query string, already checked to be a same-site path
+     * inside the admin), or '' when there is none. The default returns the
+     * user there, and otherwise to the admin root.
      */
-    public function ___loginRedirectUrl(\ProcessWire\User $user): string
+    public function ___loginRedirectUrl(\ProcessWire\User $user, string $returnUrl = ''): string
     {
-        return (string) $this->wire('config')->urls->admin;
+        return $returnUrl !== '' ? $returnUrl : (string) $this->wire('config')->urls->admin;
     }
 
     /**
